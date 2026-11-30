@@ -135,3 +135,137 @@ def crear_grafica():
             spacing = 30
         )
     )
+
+# DATOS DE TEMPERATURA
+
+datos_temperatura = [
+    {"hora": "08:00", "temperatura": 22.0},
+    {"hora": "09:00", "temperatura": 23.0},
+    {"hora": "10:00", "temperatura": 24.0},
+    {"hora": "11:00", "temperatura": 26.0},
+    {"hora": "12:00", "temperatura": 24.0}
+]
+
+Temperatura_Min = 10
+Temperatura_Max = 30
+
+
+def crear_grafica_temperatura():
+
+    puntos = [
+        fch.LineChartDataPoint(i, dato["temperatura"])
+        for i, dato in enumerate(datos_temperatura)
+    ]
+
+    linea = fch.LineChartData(
+        points = puntos,
+        color = Colores["Turquesa"],
+        stroke_width = 3,
+        curved = True,
+        point = True
+    )
+
+    temperatura_minima = fch.LineChartData(
+        points = [
+            fch.LineChartDataPoint(0, Temperatura_Min),
+            fch.LineChartDataPoint(
+                len(datos_temperatura) - 1, Temperatura_Min
+            )
+        ],
+        color = Colores["Nivel_Min"],
+        curved = False,
+        dash_pattern = [5, 5]
+    )
+
+    temperatura_maxima = fch.LineChartData(
+        points = [
+            fch.LineChartDataPoint(0, Temperatura_Max),
+            fch.LineChartDataPoint(
+                len(datos_temperatura) - 1, Temperatura_Max
+            )
+        ],
+        color = Colores["Nivel_Max"],
+        curved = False,
+        dash_pattern = [5, 5]
+    )
+
+    eje_vertical = fch.ChartAxis(
+        labels = [
+            fch.ChartAxisLabel(
+                value = valor,
+                label = ft.Text(
+                    f"{valor} °C",
+                    color = Colores["Texto_Secundario"]
+                )
+            )
+            for valor in range(0, 51, 10)
+        ],
+        label_size = 50,
+        label_spacing = 5
+    )
+
+    eje_horizontal = fch.ChartAxis(
+        labels = [
+            fch.ChartAxisLabel(
+                value = i,
+                label = ft.Text(
+                    dato["hora"],
+                    size = 12,
+                    color = Colores["Texto_Secundario"]
+                )
+            )
+            for i, dato in enumerate(datos_temperatura)
+        ]
+    )
+
+    grafica = fch.LineChart(
+        data_series = [
+            linea,
+            temperatura_minima,
+            temperatura_maxima
+        ],
+        min_x = 0,
+        max_x = len(datos_temperatura) - 1,
+        min_y = 0,
+        max_y = 50,
+        left_axis = eje_vertical,
+        bottom_axis = eje_horizontal,
+        expand = True,
+
+        horizontal_grid_lines = fch.ChartGridLines(
+            interval = 5,
+            color = Colores["Fondo"],
+            width = 2
+        ),
+
+        tooltip = fch.LineChartTooltip(
+            bgcolor = Colores["Fondo"],
+            border_radius = 15,
+            padding = 10,
+            max_width = 120,
+            fit_inside_vertically = True,
+            fit_inside_horizontally = True
+        )
+    )
+
+    return ft.Container(
+        height = 400,
+        padding = 15,
+        bgcolor = Colores["Barra_lateral"],
+        border_radius = 15,
+
+        content = ft.Column(
+            controls = [
+                ft.Text(
+                    "Evolución de la temperatura del agua",
+                    size = 15,
+                    weight = ft.FontWeight.BOLD,
+                    color = Colores["Texto"]
+                ),
+                grafica
+            ],
+            spacing = 30
+        )
+    )
+
+
