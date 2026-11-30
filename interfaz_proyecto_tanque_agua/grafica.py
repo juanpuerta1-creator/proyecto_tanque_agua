@@ -1,6 +1,7 @@
 import flet as ft
 import flet_charts as fch
 from colores import Colores
+from tarjetas import crear_tarjeta
 
 datos = [
     {"hora": "8:40", "nivel": 43.0},
@@ -248,7 +249,14 @@ def crear_grafica_temperatura():
         )
     )
 
-    return ft.Container(
+    temperaturas = [
+        dato["temperatura"] for dato in datos_temperatura
+    ]
+
+    minima = min(temperaturas)
+    maxima = max(temperaturas)
+
+    contenedor_grafica = ft.Container(
         height = 400,
         padding = 15,
         bgcolor = Colores["Barra_lateral"],
@@ -267,5 +275,33 @@ def crear_grafica_temperatura():
             spacing = 30
         )
     )
+
+    espacio_tarjetas = ft.Row(
+        controls = [
+            crear_tarjeta(
+                "Temperatura mínima",
+                f"{minima:.1f} °C",
+                ft.Icons.THERMOSTAT,
+                Colores["Turquesa"]
+            ),
+
+            crear_tarjeta(
+                "Temperatura máxima",
+                f"{maxima:.1f} °C",
+                ft.Icons.THERMOSTAT,
+                Colores["Turquesa"]
+            )
+        ],
+        spacing = 15
+    )
+
+    return ft.Column(
+        controls = [
+            contenedor_grafica,
+            espacio_tarjetas
+        ],
+        spacing = 15
+    )
+
 
 
