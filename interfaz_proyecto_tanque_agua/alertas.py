@@ -1,4 +1,6 @@
 import flet as ft
+from flet.controls import border_radius
+
 from colores import Colores
 
 def crear_alertas(titulo, descripcion, icono, color):
@@ -65,3 +67,81 @@ def recomendacion_limpieza(ciclos, ciclos_maximos):
             ft.Icons.BUILD,
             Colores["Nivel_Max"]
         )
+
+def panel_mantenimiento(ciclos, ciclos_maximos):
+
+    progreso = min(ciclos / ciclos_maximos, 1)
+    porcentaje = progreso * 100
+
+    if ciclos >= ciclos_maximos:
+        color = Colores["Nivel_Max"]
+        mensaje = "Se recomienda hacer una limpieza del tanque."
+
+    else:
+        color = Colores["Turquesa"]
+        ciclos_restantes = ciclos_maximos - ciclos
+        mensaje = f"Faltan {ciclos_restantes} ciclos para la limpieza recomendada."
+
+    return ft.Container(
+        padding = 20,
+        bgcolor = Colores["Barra_lateral"],
+        border_radius = 15,
+
+        content = ft.Column(
+            controls = [
+                ft.Row(
+                    controls = [
+                        ft.Icon(
+                            ft.Icons.BUILD,
+                            color = color,
+                            size = 25
+                        ),
+                        ft.Text(
+                            "Mantenimiento preventivo",
+                            size = 20,
+                            weight = ft.FontWeight.BOLD,
+                            color = Colores["Texto"]
+                        )
+                    ]
+                ),
+
+                ft.Text(
+                    "Ciclos de llenado completados",
+                    size = 15,
+                    color = Colores["Texto_Secundario"]
+                ),
+
+                ft.Row(
+                    controls = [
+                        ft.Text(
+                            f"{ciclos} / {ciclos_maximos} ciclos",
+                            size = 25,
+                            weight = ft.FontWeight.BOLD,
+                            color = Colores["Texto"]
+                        ),
+                        ft.Text(
+                            f"{porcentaje:.0f}%",
+                            size = 20,
+                            color = color
+                        )
+                    ],
+                    alignment = ft.MainAxisAlignment.SPACE_BETWEEN
+                ),
+
+                ft.ProgressBar(
+                    value = progreso,
+                    color = color,
+                    bgcolor = Colores["Fondo"],
+                    bar_height = 10,
+                    border_radius = 15
+                ),
+
+                ft.Text(
+                    mensaje,
+                    size = 15,
+                    color = color
+                )
+            ],
+            spacing = 10
+        )
+    )
