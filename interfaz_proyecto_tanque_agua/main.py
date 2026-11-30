@@ -1,12 +1,14 @@
+
 import flet as ft
 from colores import Colores
 from barra_lateral import crear_items, cuenta_usuario
 from encabezado import crear_encabezado, encabezado_principal
 from tarjetas import crear_tarjeta
-from grafica import crear_grafica
-from alertas import comprobar_alertas, recomendacion_limpieza
+from grafica import crear_grafica, crear_grafica_temperatura
+from alertas import comprobar_alertas, panel_mantenimiento
 from tanque import crear_tanque
 from panel_temperatura import crear_panel_temperatura
+from control_tanque import crear_control_tanque
 import random
 
 
@@ -16,6 +18,15 @@ ciclos = 100
 ciclos_maximos = 100
 temperatura_agua = 24.0
 capacidad_tanque = 20000
+
+
+# ESTADOS COMPARTIDOS DEL SISTEMA
+datos = {
+    "bomba": "No activada",
+    "valvula": "Cerrada",
+    "modo": "Automatico",
+    "nivel_objetivo": 90
+}
 
 
 def main(page: ft.Page):
@@ -31,13 +42,15 @@ def main(page: ft.Page):
     encabezado = crear_encabezado()
     encabezado_2 = encabezado_principal()
 
-    # CONTENEDOR DONDE SE MOSTRARAN LAS DIFERENTES VISTAS
+    # CONTENEDOR PRINCIPAL DE LAS VISTAS
     contenido_principal = ft.Container(
-        expand=True,
-        padding=10
+        expand = True,
+        padding = 10
     )
 
+    # SIMULAR DATOS
     def simular_datos(e):
+
         global nivel, temperatura_agua
 
         nivel = random.randint(10, 100)
@@ -49,10 +62,16 @@ def main(page: ft.Page):
 
     # VISTA GENERAL
     def vista_general():
+
         volumen = capacidad_tanque * nivel / 100
 
+        if datos["bomba"] == "Activada":
+            color_bomba = Colores["Turquesa"]
+        else:
+            color_bomba = Colores["Texto_Secundario"]
+
         espacio_tarjetas = ft.Row(
-            controls=[
+            controls = [
                 crear_tarjeta(
                     "Nivel del agua",
                     f"{nivel}%",
@@ -69,9 +88,9 @@ def main(page: ft.Page):
 
                 crear_tarjeta(
                     "Estado de la bomba",
-                    "ACTIVA",
-                    ft.Icons.WIFI,
-                    Colores["Turquesa"]
+                    datos["bomba"],
+                    ft.Icons.POWER_SETTINGS_NEW,
+                    color_bomba
                 ),
 
                 ft.Button(
@@ -82,9 +101,9 @@ def main(page: ft.Page):
                     on_click = simular_datos
                 )
             ],
-            spacing=10
+            spacing = 10
         )
-        
+
         espacio_tanque_grafica = ft.Row(
             controls = [
                 ft.Container(
@@ -107,11 +126,8 @@ def main(page: ft.Page):
                 espacio_tarjetas,
                 espacio_tanque_grafica,
                 crear_panel_temperatura(temperatura_agua),
-                comprobar_alertas(nivel),
-
-                recomendacion_limpieza(ciclos, ciclos_maximos)
-                if ciclos >= ciclos_maximos
-                else ft.Container()
+                panel_mantenimiento(ciclos, ciclos_maximos),
+                comprobar_alertas(nivel)
             ],
             spacing = 15,
             scroll = ft.ScrollMode.AUTO
@@ -192,10 +208,13 @@ def main(page: ft.Page):
                             )
                         )
                     ],
-                    vertical_alignment=ft.CrossAxisAlignment.START,
+                    vertical_alignment = ft.CrossAxisAlignment.START,
                     spacing = 15
                 ),
-                crear_panel_temperatura(temperatura_agua)
+
+                crear_panel_temperatura(temperatura_agua),
+
+                crear_control_tanque(datos)
             ],
             spacing = 15,
             scroll = ft.ScrollMode.AUTO
@@ -214,11 +233,13 @@ def main(page: ft.Page):
                 ),
 
                 ft.Text(
-                    "Evolución del nivel del agua en el tanque",
+                    "Evolución del nivel y temperatura del agua",
                     size = 14,
                     color = Colores["Texto_Secundario"]
                 ),
-                crear_grafica()
+
+                crear_grafica(),
+                crear_grafica_temperatura()
             ],
             spacing = 20,
             scroll = ft.ScrollMode.AUTO
@@ -242,11 +263,8 @@ def main(page: ft.Page):
                     color = Colores["Texto_Secundario"]
                 ),
 
-                comprobar_alertas(nivel),
-
-                recomendacion_limpieza(ciclos, ciclos_maximos)
-                if ciclos >= ciclos_maximos
-                else ft.Container()
+                panel_mantenimiento(ciclos, ciclos_maximos),
+                comprobar_alertas(nivel)
             ],
             spacing = 15,
             scroll = ft.ScrollMode.AUTO
@@ -254,8 +272,9 @@ def main(page: ft.Page):
 
     # FUNCION PARA CAMBIAR DE PANTALLA
     def mostrar_vista(nombre):
+
         for nombre_item, item in items_menu.items():
-            # CAMBIAR EL COLOR DE LA SECCION
+
             if nombre_item == nombre:
                 item.bgcolor = Colores["Turquesa"]
             else:
@@ -276,6 +295,7 @@ def main(page: ft.Page):
 
         page.update()
 
+    # ITEMS DEL MENU
     items_menu = {
         "Vista general": crear_items(
             ft.Icons.DASHBOARD,
