@@ -16,7 +16,7 @@ Nivel_Max = 90
 
 def crear_grafica():
     puntos = [
-        fch.LineChartDataPoint(i, dato["nivel"])
+        fch.LineChartDataPoint(i, float(dato["nivel"]))
         for i, dato in enumerate(datos)
     ]
 
@@ -84,7 +84,7 @@ def crear_grafica():
             fch.ChartAxisLabel(
                 value = i,
                 label = ft.Text(
-                    dato["hora"],
+                    str(dato["hora"]),
                     size = 12,
                     color = Colores["Texto_Secundario"]
                 )
@@ -154,7 +154,7 @@ Temperatura_Max = 30
 def crear_grafica_temperatura():
 
     puntos = [
-        fch.LineChartDataPoint(i, dato["temperatura"])
+        fch.LineChartDataPoint(i, float(dato["temperatura"]))
         for i, dato in enumerate(datos_temperatura)
     ]
 
@@ -210,7 +210,7 @@ def crear_grafica_temperatura():
             fch.ChartAxisLabel(
                 value = i,
                 label = ft.Text(
-                    dato["hora"],
+                    str(dato["hora"]),
                     size = 12,
                     color = Colores["Texto_Secundario"]
                 )
