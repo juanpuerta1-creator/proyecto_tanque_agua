@@ -4,12 +4,14 @@ from colores import Colores
 from barra_lateral import crear_items, cuenta_usuario
 from encabezado import crear_encabezado, encabezado_principal
 from tarjetas import crear_tarjeta
-from grafica import crear_grafica, crear_grafica_temperatura
+from grafica import crear_grafica, crear_grafica_temperatura, registrar_mediciones
 from alertas import comprobar_alertas, panel_mantenimiento
 from tanque import crear_tanque
 from panel_temperatura import crear_panel_temperatura
 from control_tanque import crear_control_tanque
-import random
+import asyncio
+from time import monotonic
+import comunicacionMQTT
 
 
 # VARIABLES DEL SISTEMA
@@ -31,6 +33,10 @@ datos = {
 
 def main(page: ft.Page):
 
+    cliente_mqtt = comunicacionMQTT.conectar_mqtt()
+
+    vista_actual = "Vista general"
+
     page.title = "Acuarella - Monitor de tanque de agua"
     page.bgcolor = Colores["Fondo"]
     page.window.width = 1200
@@ -48,17 +54,7 @@ def main(page: ft.Page):
         padding = 10
     )
 
-    # SIMULAR DATOS
-    def simular_datos(e):
 
-        global nivel, temperatura_agua
-
-        nivel = random.randint(10, 100)
-        temperatura_agua = random.randint(18, 45)
-
-        contenido_principal.content = vista_general()
-
-        page.update()
 
     # VISTA GENERAL
     def vista_general():
@@ -91,14 +87,6 @@ def main(page: ft.Page):
                     datos["bomba"],
                     ft.Icons.POWER_SETTINGS_NEW,
                     color_bomba
-                ),
-
-                ft.Button(
-                    "Actualizar datos",
-                    color = Colores["Turquesa"],
-                    bgcolor = Colores["Barra_lateral"],
-                    icon = ft.Icons.REFRESH,
-                    on_click = simular_datos
                 )
             ],
             spacing = 10
@@ -273,6 +261,9 @@ def main(page: ft.Page):
     # FUNCION PARA CAMBIAR DE PANTALLA
     def mostrar_vista(nombre):
 
+        nonlocal vista_actual
+        vista_actual = nombre
+
         for nombre_item, item in items_menu.items():
 
             if nombre_item == nombre:
@@ -294,6 +285,78 @@ def main(page: ft.Page):
             contenido_principal.content = vista_alertas()
 
         page.update()
+
+    # ACTUALIZAR DATOS MEDIANTE MQTT
+    # ACTUALIZAR DATOS MEDIANTE MQTT
+
+    async def actualizar_datos():
+
+        global nivel, temperatura_agua, ciclos, ciclos_maximos
+
+        datos_anteriores = {}
+        ultimo_registro = None
+
+        while True:
+
+            datos_mqtt = comunicacionMQTT.datos_recibidos.copy()
+
+            actualizar_vista = False
+
+            if datos_mqtt:
+
+                if datos_mqtt != datos_anteriores:
+
+                    nivel = round(datos_mqtt["nivel"], 2)
+
+                    if datos_mqtt["temperatura"] is not None:
+                        temperatura_agua = datos_mqtt["temperatura"]
+
+                    ciclos = datos_mqtt["ciclos"]
+                    ciclos_maximos = datos_mqtt["ciclos_maximos"]
+
+                    datos["bomba"] = datos_mqtt["bomba"]
+                    datos["valvula"] = datos_mqtt["valvula"]
+                    datos["modo"] = datos_mqtt["modo"]
+                    datos["nivel_objetivo"] = datos_mqtt["nivel_objetivo"]
+
+                    datos_anteriores = datos_mqtt.copy()
+
+                    actualizar_vista = True
+
+                # REGISTRAR MEDICIONES
+
+                tiempo_actual = monotonic()
+
+                if ultimo_registro is None or tiempo_actual - ultimo_registro >= 5:
+
+                    registrar_mediciones(
+                        nivel,
+                        datos_mqtt["temperatura"]
+                    )
+
+                    ultimo_registro = tiempo_actual
+
+                    actualizar_vista = True
+
+            # ACTUALIZAR VISTA
+
+            if actualizar_vista:
+
+                if vista_actual == "Vista general":
+                    contenido_principal.content = vista_general()
+
+                elif vista_actual == "Tanques":
+                    contenido_principal.content = vista_tanques()
+
+                elif vista_actual == "Historial":
+                    contenido_principal.content = vista_historial()
+
+                elif vista_actual == "Alertas":
+                    contenido_principal.content = vista_alertas()
+
+                page.update()
+
+            await asyncio.sleep(1)
 
     # ITEMS DEL MENU
     items_menu = {
@@ -371,6 +434,6 @@ def main(page: ft.Page):
     )
 
     page.add(estructura_principal)
-
+    page.run_task(actualizar_datos)
 
 ft.run(main)

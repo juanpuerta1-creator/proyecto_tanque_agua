@@ -2,22 +2,47 @@ import flet as ft
 import flet_charts as fch
 from colores import Colores
 from tarjetas import crear_tarjeta
+from datetime import datetime
 
-datos = [
-    {"hora": "8:40", "nivel": 43.0},
-    {"hora": "9:00", "nivel": 67.0},
-    {"hora": "2:00", "nivel": 76.0},
-    {"hora": "12:30", "nivel": 90.0},
-    {"hora": "4:45", "nivel": 56.0},
-]
+# Datos de la grafica
+
+datos_nivel = []
+datos_temperatura = []
+
+Max_Mediciones = 20
 
 Nivel_Min = 20
 Nivel_Max = 90
 
+# Registrar mediciones
+
+def registrar_mediciones(nivel, temperatura):
+    hora = datetime.now().strftime("%H:%M:%S")
+    datos_nivel.append(
+        {
+            "hora": hora,
+            "nivel": nivel
+        }
+    )
+    if temperatura is not None:
+        datos_temperatura.append(
+            {
+                "hora": hora,
+                "temperatura": temperatura
+            }
+        )
+    if len(datos_nivel) > Max_Mediciones:
+        datos_nivel.pop(0)
+    if len(datos_temperatura) > Max_Mediciones:
+        datos_temperatura.pop(0)
+
 def crear_grafica():
+
+    limite_x = max(1, len(datos_nivel) - 1)
+
     puntos = [
         fch.LineChartDataPoint(i, float(dato["nivel"]))
-        for i, dato in enumerate(datos)
+        for i, dato in enumerate(datos_nivel)
     ]
 
     linea = fch.LineChartData(
@@ -31,7 +56,7 @@ def crear_grafica():
     nivel_minimo = fch.LineChartData(
         points = [
             fch.LineChartDataPoint(0, Nivel_Min),
-            fch.LineChartDataPoint(len(datos) - 1, Nivel_Min)
+            fch.LineChartDataPoint(limite_x, Nivel_Min)
         ],
         color = Colores["Nivel_Min"],
         curved = False,
@@ -41,7 +66,7 @@ def crear_grafica():
     nivel_maximo = fch.LineChartData(
         points = [
             fch.LineChartDataPoint(0, Nivel_Max),
-            fch.LineChartDataPoint(len(datos) - 1, Nivel_Max)
+            fch.LineChartDataPoint(limite_x, Nivel_Max)
         ],
         color = Colores["Nivel_Max"],
         curved = False,
@@ -84,19 +109,20 @@ def crear_grafica():
             fch.ChartAxisLabel(
                 value = i,
                 label = ft.Text(
-                    str(dato["hora"]),
-                    size = 12,
+                    dato["hora"],
+                    size = 10,
                     color = Colores["Texto_Secundario"]
                 )
             )
-            for i, dato in enumerate(datos)
+            for i, dato in enumerate(datos_nivel)
+            if i % 4 == 0
         ]
     )
 
     grafica = fch.LineChart(
         data_series = [linea, nivel_minimo, nivel_maximo],
         min_x =  0,
-        max_x = len(datos) - 1,
+        max_x = limite_x,
         min_y = 0,
         max_y = 100,
         left_axis = eje_vertical,
@@ -139,19 +165,13 @@ def crear_grafica():
 
 # DATOS DE TEMPERATURA
 
-datos_temperatura = [
-    {"hora": "08:00", "temperatura": 22.0},
-    {"hora": "09:00", "temperatura": 23.0},
-    {"hora": "10:00", "temperatura": 24.0},
-    {"hora": "11:00", "temperatura": 26.0},
-    {"hora": "12:00", "temperatura": 24.0}
-]
-
 Temperatura_Min = 10
 Temperatura_Max = 30
 
 
 def crear_grafica_temperatura():
+
+    limite_x = max(1, len(datos_temperatura) - 1)
 
     puntos = [
         fch.LineChartDataPoint(i, float(dato["temperatura"]))
@@ -170,7 +190,7 @@ def crear_grafica_temperatura():
         points = [
             fch.LineChartDataPoint(0, Temperatura_Min),
             fch.LineChartDataPoint(
-                len(datos_temperatura) - 1, Temperatura_Min
+                limite_x, Temperatura_Min
             )
         ],
         color = Colores["Nivel_Min"],
@@ -182,7 +202,7 @@ def crear_grafica_temperatura():
         points = [
             fch.LineChartDataPoint(0, Temperatura_Max),
             fch.LineChartDataPoint(
-                len(datos_temperatura) - 1, Temperatura_Max
+                limite_x, Temperatura_Max
             )
         ],
         color = Colores["Nivel_Max"],
@@ -210,12 +230,13 @@ def crear_grafica_temperatura():
             fch.ChartAxisLabel(
                 value = i,
                 label = ft.Text(
-                    str(dato["hora"]),
-                    size = 12,
+                    dato["hora"],
+                    size = 10,
                     color = Colores["Texto_Secundario"]
                 )
             )
             for i, dato in enumerate(datos_temperatura)
+            if i % 4 == 0
         ]
     )
 
@@ -226,7 +247,7 @@ def crear_grafica_temperatura():
             temperatura_maxima
         ],
         min_x = 0,
-        max_x = len(datos_temperatura) - 1,
+        max_x = limite_x,
         min_y = 0,
         max_y = 50,
         left_axis = eje_vertical,
@@ -253,8 +274,12 @@ def crear_grafica_temperatura():
         dato["temperatura"] for dato in datos_temperatura
     ]
 
-    minima = min(temperaturas)
-    maxima = max(temperaturas)
+    if temperaturas:
+        minima = f"{min(temperaturas):.1f} °C"
+        maxima = f"{max(temperaturas):.1f} °C"
+    else:
+        minima = "Sin datos"
+        maxima = "Sin datos"
 
     contenedor_grafica = ft.Container(
         height = 400,
@@ -277,22 +302,22 @@ def crear_grafica_temperatura():
     )
 
     espacio_tarjetas = ft.Row(
-        controls = [
+        controls=[
             crear_tarjeta(
                 "Temperatura mínima",
-                f"{minima:.1f} °C",
+                minima,
                 ft.Icons.THERMOSTAT,
                 Colores["Turquesa"]
             ),
 
             crear_tarjeta(
                 "Temperatura máxima",
-                f"{maxima:.1f} °C",
+                maxima,
                 ft.Icons.THERMOSTAT,
                 Colores["Turquesa"]
             )
         ],
-        spacing = 15
+        spacing=15
     )
 
     return ft.Column(
