@@ -202,7 +202,7 @@ def main(page: ft.Page):
 
                 crear_panel_temperatura(temperatura_agua),
 
-                crear_control_tanque(datos)
+                crear_control_tanque(datos, cliente_mqtt)
             ],
             spacing = 15,
             scroll = ft.ScrollMode.AUTO

@@ -2,7 +2,7 @@
 import flet as ft
 from colores import Colores
 from tarjetas import crear_tarjeta
-
+import comunicacionMQTT
 
 # INDICADORES DE LOS ACTUADORES
 def crear_indicadores_actuadores(bomba, valvula):
@@ -50,7 +50,7 @@ def crear_indicadores_actuadores(bomba, valvula):
 
 
 # PANEL DE CONTROL DEL TANQUE
-def crear_control_tanque(datos):
+def crear_control_tanque(datos, cliente_mqtt):
 
     indicadores = ft.Container(
         content = crear_indicadores_actuadores(
@@ -59,70 +59,87 @@ def crear_control_tanque(datos):
         )
     )
 
-    # ACTUALIZAR INDICADORES
-    def actualizar_indicadores():
-
-        indicadores.content = crear_indicadores_actuadores(
-            datos["bomba"],
-            datos["valvula"]
-        )
-
-        indicadores.update()
-
     # CAMBIAR MODO DE FUNCIONAMIENTO
+
     def cambiar_modo(e):
 
-        datos["modo"] = e.control.value
+        orden = {
+            "modo": e.control.value
+        }
 
-        if datos["modo"] == "Manual":
-            boton_bomba.disabled = False
-            nivel_objetivo.disabled = True
+        comunicacionMQTT.enviar_instrucciones(
+            cliente_mqtt, orden
+        )
 
-        else:
-            boton_bomba.disabled = True
-            nivel_objetivo.disabled = False
-
-        boton_bomba.update()
-        nivel_objetivo.update()
+        e.control.value = datos["modo"]
+        e.control.update()
 
     # CAMBIAR NIVEL OBJETIVO
     def cambiar_nivel(e):
 
-        datos["nivel_objetivo"] = int(e.control.value)
+        valor = int(e.control.value)
+
+        texto_nivel.value = f"Nivel objetivo: {valor}%"
+
+        texto_nivel.update()
+
+    # ENVIAR NIVEL OBJETIVO
+    def enviar_nivel(e):
+
+        orden = {
+            "nivel_objetivo": int(e.control.value)
+        }
+
+        comunicacionMQTT.enviar_instrucciones(
+            cliente_mqtt, orden
+        )
+
+        e.control.value = datos["nivel_objetivo"]
 
         texto_nivel.value = (
             f"Nivel objetivo: {datos['nivel_objetivo']}%"
         )
 
+        e.control.update()
         texto_nivel.update()
 
     # CONTROLAR BOMBA
     def cambiar_bomba(e):
 
         if datos["bomba"] == "No activada":
-            datos["bomba"] = "Activada"
-            boton_bomba.content = "Apagar bomba"
+
+            orden = {
+                "bomba": "Activada"
+            }
 
         else:
-            datos["bomba"] = "No activada"
-            boton_bomba.content = "Encender bomba"
 
-        boton_bomba.update()
-        actualizar_indicadores()
+            orden = {
+                "bomba": "No activada"
+            }
+
+        comunicacionMQTT.enviar_instrucciones(
+            cliente_mqtt, orden
+        )
 
     # CONTROLAR VALVULA
     def cambiar_valvula(e):
 
         if datos["valvula"] == "Cerrada":
-            datos["valvula"] = "Abierta"
-            boton_valvula.content = "Cerrar válvula"
+
+            orden = {
+                "valvula": "Abierta"
+            }
 
         else:
-            datos["valvula"] = "Cerrada"
-            boton_valvula.content = "Abrir válvula"
 
-        boton_valvula.update()
-        actualizar_indicadores()
+            orden = {
+                "valvula": "Cerrada"
+            }
+
+        comunicacionMQTT.enviar_instrucciones(
+            cliente_mqtt, orden
+        )
 
     # SELECTOR DE MODO
     modo = ft.Dropdown(
@@ -153,7 +170,8 @@ def crear_control_tanque(datos):
         divisions = 65,
         active_color = Colores["Turquesa"],
         disabled = datos["modo"] == "Manual",
-        on_change = cambiar_nivel
+        on_change = cambiar_nivel,
+        on_change_end = enviar_nivel
     )
 
     # BOTON DE LA BOMBA

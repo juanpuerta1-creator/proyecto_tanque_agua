@@ -1,3 +1,4 @@
+import paho
 import paho.mqtt.client as mqtt
 import json
 
@@ -8,6 +9,7 @@ Puerto = 1883
 Cliente_ID = "acuarella-interfaz-478704980156509185"
 
 Topic_Datos = "acuarella/478704980156509185/datos"
+Topic_Control = "acuarella/478704980156509185/control"
 
 datos_recibidos = {}
 
@@ -45,3 +47,28 @@ def conectar_mqtt():
     cliente.loop_start()
 
     return cliente
+
+# Enviar instrucciones al firmware
+
+def enviar_instrucciones(cliente, orden):
+    if cliente is not None and cliente.is_connected():
+        try:
+            mensaje = json.dumps(orden)
+            resultado = cliente.publish(
+                Topic_Control,
+                mensaje
+            )
+            if resultado.rc == mqtt.MQTT_ERR_SUCCESS:
+                print("La orden ha sido enviada", orden)
+                return True
+            else:
+                print("Error al publicar la orden")
+                return False
+
+        except (OSError, ValueError, TypeError) as error:
+            print("Error al enviar la orden:", error)
+            return False
+
+    else:
+        print("No existe la conexion MQTT")
+        return False
