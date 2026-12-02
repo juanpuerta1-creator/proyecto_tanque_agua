@@ -1,6 +1,7 @@
 import paho
 import paho.mqtt.client as mqtt
 import json
+from time import monotonic
 
 # Configuracion MQTT
 
@@ -12,6 +13,8 @@ Topic_Datos = "acuarella/478704980156509185/datos"
 Topic_Control = "acuarella/478704980156509185/control"
 
 datos_recibidos = {}
+
+ultima_recepcion = None
 
 # Conexion broker
 
@@ -25,10 +28,19 @@ def conexion_establecida(cliente, userdata, flags, reason_code, properties):
 # Recepcion de datos
 
 def recibir_datos(cliente, userdata, mensaje):
+    global ultima_recepcion
+
     try:
         datos = json.loads(mensaje.payload.decode())
-        datos_recibidos.update(datos)
-        print("Datos recibidos:", datos_recibidos)
+
+        if isinstance(datos, dict):
+
+            datos_recibidos.update(datos)
+
+            ultima_recepcion = monotonic()
+
+            print("Datos recibidos:", datos_recibidos)
+
     except ValueError as error:
         print("Error al recibir los datos:", error)
 

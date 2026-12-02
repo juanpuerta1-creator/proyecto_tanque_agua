@@ -19,7 +19,7 @@ def crear_encabezado():
     )
     return encabezado
 
-def encabezado_principal():
+def encabezado_principal(indicador_conexion):
         encabezado_2 = ft.Row(
             controls=[
                 ft.Column(
@@ -43,6 +43,8 @@ def encabezado_principal():
                 ft.Container(
                     expand = True
                 ),
+
+                indicador_conexion,
 
                 ft.Image(
                     src = "assets/IconoBanner.png",

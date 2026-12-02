@@ -1,4 +1,3 @@
-
 import flet as ft
 from colores import Colores
 from barra_lateral import crear_items, cuenta_usuario
@@ -46,7 +45,14 @@ def main(page: ft.Page):
 
     # ENCABEZADOS
     encabezado = crear_encabezado()
-    encabezado_2 = encabezado_principal()
+
+    indicador_conexion = ft.Text(
+        "● Esperando conexión",
+        size = 14,
+        color = Colores["Nivel_Max"]
+    )
+
+    encabezado_2 = encabezado_principal(indicador_conexion)
 
     # CONTENEDOR PRINCIPAL DE LAS VISTAS
     contenido_principal = ft.Container(
@@ -287,7 +293,6 @@ def main(page: ft.Page):
         page.update()
 
     # ACTUALIZAR DATOS MEDIANTE MQTT
-    # ACTUALIZAR DATOS MEDIANTE MQTT
 
     async def actualizar_datos():
 
@@ -300,7 +305,8 @@ def main(page: ft.Page):
 
             datos_mqtt = comunicacionMQTT.datos_recibidos.copy()
 
-            actualizar_vista = False
+            cambio_datos = False
+            cambio_grafica = False
 
             if datos_mqtt:
 
@@ -321,7 +327,7 @@ def main(page: ft.Page):
 
                     datos_anteriores = datos_mqtt.copy()
 
-                    actualizar_vista = True
+                    cambio_datos = True
 
                 # REGISTRAR MEDICIONES
 
@@ -336,27 +342,62 @@ def main(page: ft.Page):
 
                     ultimo_registro = tiempo_actual
 
-                    actualizar_vista = True
+                    cambio_grafica = True
 
             # ACTUALIZAR VISTA
 
-            if actualizar_vista:
+            if vista_actual == "Vista general":
+                if cambio_datos or cambio_grafica:
 
-                if vista_actual == "Vista general":
-                    contenido_principal.content = vista_general()
+                    nueva_vista = vista_general()
 
-                elif vista_actual == "Tanques":
-                    contenido_principal.content = vista_tanques()
+                    for i in range(1, 6):
+                        contenido_principal.content.controls[i] = nueva_vista.controls[i]
 
-                elif vista_actual == "Historial":
+                    page.update()
+
+            elif vista_actual == "Tanques":
+                if cambio_datos:
+                    nueva_vista = vista_tanques()
+
+                    contenido_principal.content.controls[2] = nueva_vista.controls[2]
+                    contenido_principal.content.controls[3] = nueva_vista.controls[3]
+                    contenido_principal.content.controls[4] = nueva_vista.controls[4]
+
+                    page.update()
+
+            elif vista_actual == "Historial":
+                if cambio_grafica:
                     contenido_principal.content = vista_historial()
+                    page.update()
 
-                elif vista_actual == "Alertas":
+            elif vista_actual == "Alertas":
+                if cambio_datos:
                     contenido_principal.content = vista_alertas()
+                    page.update()
 
+            # ESTADO DE CONEXION ENTRE LA INTERFAZ Y LA ESP32
+
+            ultima = comunicacionMQTT.ultima_recepcion
+
+            if ultima is None:
+                estado_conexion = "● Esperando conexión"
+                color_conexion = Colores["Nivel_Max"]
+
+            elif monotonic() - ultima > 10:
+                estado_conexion = "● Desconectado"
+                color_conexion = Colores["Nivel_Min"]
+
+            else:
+                estado_conexion = "● Conectado"
+                color_conexion = Colores["Turquesa"]
+
+            if indicador_conexion.value != estado_conexion:
+                indicador_conexion.value = estado_conexion
+                indicador_conexion.color = color_conexion
                 page.update()
 
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.25)
 
     # ITEMS DEL MENU
     items_menu = {
