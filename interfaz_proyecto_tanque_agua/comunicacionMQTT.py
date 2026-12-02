@@ -9,8 +9,8 @@ Broker = "broker.hivemq.com"
 Puerto = 1883
 Cliente_ID = "acuarella-interfaz-478704980156509185"
 
-Topic_Datos = "acuarella/478704980156509185/datos"
-Topic_Control = "acuarella/478704980156509185/control"
+Topic_Datos = "Acuarella/Mediciones"
+Topic_Control = "Acuarella/ControlActuadores"
 
 datos_recibidos = {}
 
