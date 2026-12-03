@@ -1,541 +1,167 @@
-# Acuarella -- Sistema de monitoreo y control de un tanque de agua
+# Acuarella: sistema de monitoreo y control de un tanque de agua
 
-## 1. Descripción del proyecto
+Proyecto académico de **Programación 2** — **Universidad Tecnológica de Pereira**.  
+Profesor: **Juan Pablo Tabares Cardona**.  
+Integrantes: **Juan Esteban Puerta** y **Omar Eduardo Riascos Marulanda**.
 
-**Acuarella** es un proyecto de monitoreo y control de un tanque de
-agua. Su propósito es medir el nivel del agua, mostrar información del
-tanque en una interfaz gráfica y permitir la supervisión de elementos
-como la bomba y la válvula.
+Acuarella es un prototipo basado en una **ESP32** y una aplicación de escritorio en **Python con Flet**. El repositorio reúne el firmware para leer sensores y manejar salidas, y una interfaz gráfica que presenta información del tanque y prepara controles mediante MQTT.
 
-El repositorio está organizado en dos partes principales:
+El proyecto contempla estas funciones principales:
 
--   **`firmware/`**: contiene los módulos destinados a ejecutarse en el
-    microcontrolador ESP32 mediante MicroPython. Incluye la lectura del
-    sensor ultrasónico y del sensor de temperatura, el manejo de los
-    indicadores luminosos, el buzzer y los actuadores.
--   **`interfaz_proyecto_tanque_agua/`**: contiene la aplicación de
-    escritorio desarrollada con Flet. Presenta los datos del tanque,
-    gráficas, alertas y controles. También contiene el módulo de
-    comunicación MQTT.
+1. **Mide el nivel del agua** mediante un sensor ultrasónico HC-SR04 y calcula un porcentaje de llenado.
+2. **Lee la temperatura del agua** mediante un sensor DS18B20; esta lectura está implementada en un módulo independiente del ciclo principal del firmware.
+3. **Indica y controla el estado del tanque** mediante LEDs, un buzzer, un relé para la bomba y un servomotor para la válvula. La interfaz también contiene controles para enviar órdenes por MQTT.
 
-> **Importante sobre el estado actual del código:** la interfaz está
-> preparada para recibir y enviar información mediante MQTT, pero en los
-> archivos de `firmware/` incluidos en este repositorio todavía no
-> aparece implementada esa comunicación. Además, `firmware/main.py`
-> utiliza `temperatura_agua` sin definirla ni importar el módulo
-> `temperatura`. Por eso, la integración completa entre el ESP32 y la
-> interfaz requiere completar y probar esos puntos antes de considerar
-> que el sistema funciona de extremo a extremo.
+## Organización del repositorio
 
-## 2. Objetivos y funcionalidades contempladas
+| Carpeta o archivo | Contenido | Entrega |
+|---|---|---|
+| [`interfaz_proyecto_tanque_agua/`](interfaz_proyecto_tanque_agua/) | Aplicación de escritorio desarrollada con Flet, gráficas, controles y módulo MQTT. | Interfaz gráfica |
+| [`firmware/`](firmware/) | Archivos MicroPython para la ESP32, sensores, indicadores y actuadores. | Firmware |
+| [`.gitignore`](.gitignore) | Archivos y carpetas que Git debe ignorar. | — |
 
-El proyecto busca:
+> **Aviso sobre la integración:** la interfaz está configurada para conectarse a un broker MQTT, recibir mediciones y publicar órdenes. Sin embargo, en los archivos del firmware incluidos en este repositorio no está programada la conexión MQTT. Por eso, todavía no se puede afirmar que la interfaz y la ESP32 intercambien datos y órdenes de forma completa. Además, `firmware/main.py` intenta mostrar `temperatura_agua` sin definir esa variable ni importar el módulo `temperatura`.
 
-1.  Medir la distancia entre el sensor ultrasónico y la superficie del
-    agua.
-2.  Convertir esa distancia en un porcentaje de nivel de agua.
-3.  Utilizar límites de nivel mínimo y máximo para determinar el estado
-    del tanque.
-4.  Controlar una bomba mediante un relé y una válvula mediante un
-    servomotor.
-5.  Indicar el estado del tanque mediante LEDs y una alarma sonora.
-6.  Obtener la temperatura del agua con un sensor DS18B20.
-7.  Mostrar nivel, volumen, temperatura y estado de los actuadores en
-    una interfaz gráfica.
-8.  Consultar gráficas históricas y alertas de mantenimiento.
-9.  Enviar órdenes desde la interfaz a través de MQTT.
+---
 
-Las funcionalidades 7 a 9 están desarrolladas en la aplicación gráfica;
-para que reflejen y controlen el hardware en tiempo real, el firmware
-debe intercambiar los mensajes MQTT con la interfaz.
+# Interfaz gráfica
 
-## 3. Tecnologías y herramientas utilizadas
+## Descripción
 
-  -----------------------------------------------------------------------
-  Tecnología o herramienta            Uso dentro del proyecto
-  ----------------------------------- -----------------------------------
-  Python                              Lenguaje utilizado para desarrollar
-                                      la aplicación gráfica.
+La interfaz está desarrollada en **Python con Flet**. Su ventana principal organiza la información en cuatro apartados: vista general, tanques, historial y alertas. Presenta el nivel y volumen del agua, la temperatura, el estado de la bomba y la válvula, gráficas y recomendaciones de mantenimiento. En el apartado de tanques incluye controles para seleccionar el modo de operación, cambiar el nivel objetivo y enviar órdenes para la bomba y la válvula.
 
-  MicroPython                         Entorno de programación previsto
-                                      para ejecutar el firmware en el
-                                      ESP32.
+El archivo `interfaz_proyecto_tanque_agua/main.py` inicia la aplicación y establece valores iniciales de ejemplo, entre ellos un nivel de 56 %, una temperatura de 24 °C y una capacidad de 20 000 litros. La aplicación también intenta recibir actualizaciones mediante MQTT. Por tanto, esos valores iniciales no deben confundirse con mediciones reales tomadas por la ESP32.
 
-  ESP32                               Microcontrolador al que se conectan
-                                      los sensores y actuadores.
+## Cómo ejecutarla
 
-  Flet                                Biblioteca utilizada para construir
-                                      la interfaz gráfica.
+### Requisitos
 
-  Flet Charts (`flet_charts`)         Biblioteca utilizada para
-                                      representar gráficas de líneas.
+- Python instalado en el computador.
+- Conexión a internet para instalar las dependencias y para conectarse al broker MQTT.
+- Las bibliotecas `flet`, `flet-charts` y `paho-mqtt`.
 
-  Paho MQTT (`paho-mqtt`)             Cliente MQTT utilizado por la
-                                      interfaz para conectarse al broker,
-                                      recibir mediciones y publicar
-                                      órdenes.
+El repositorio no incluye un archivo `requirements.txt` ni especifica versiones de las bibliotecas. Los siguientes comandos instalan las dependencias sin fijar versiones.
 
-  MQTT                                Protocolo de mensajería utilizado
-                                      como mecanismo de comunicación
-                                      previsto entre la interfaz y el
-                                      firmware.
+### En Windows (PowerShell)
 
-  JSON                                Formato utilizado para estructurar
-                                      los mensajes MQTT.
+Abre una terminal en la carpeta principal del repositorio y ejecuta:
 
-  Wokwi                               Plataforma de simulación del
-                                      circuito.
-  -----------------------------------------------------------------------
-
-### Enlace de simulación
-
-[Simulación del proyecto en
-Wokwi](https://wokwi.com/projects/478704980156509185)
-
-### Librerías del firmware
-
-Los módulos del firmware utilizan las bibliotecas disponibles en
-MicroPython:
-
--   `machine`: configuración y control de pines, PWM y medición de
-    pulsos.
--   `time`: pausas y temporizaciones.
--   `onewire`: comunicación OneWire con el sensor de temperatura.
--   `ds18x20`: lectura del sensor digital DS18B20.
-
-### Librerías de la interfaz
-
--   `flet`: construcción de ventanas, controles, botones, textos,
-    contenedores y navegación.
--   `flet_charts`: creación de gráficas.
--   `paho.mqtt.client`: conexión y mensajería MQTT.
--   `json`: conversión de mensajes JSON a diccionarios de Python y
-    viceversa.
--   `datetime`: obtención de la hora para registrar las mediciones.
--   `time.monotonic`: medición de intervalos de tiempo para registrar
-    datos y comprobar la conexión.
--   `asyncio`: ejecución de la tarea asíncrona que actualiza los datos
-    de la interfaz.
-
-El repositorio no incluye un archivo de dependencias
-(`requirements.txt`) ni fija versiones de estas bibliotecas. Por tanto,
-las versiones deben instalarse y comprobarse de acuerdo con la versión
-de Python y Flet que se utilice.
-
-## 4. Componentes electrónicos
-
-  -----------------------------------------------------------------------
-  Componente                          Función en el proyecto
-  ----------------------------------- -----------------------------------
-  ESP32                               Ejecuta el firmware y gestiona las
-                                      entradas y salidas.
-
-  Sensor ultrasónico HC-SR04          Mide la distancia desde el sensor
-                                      hasta la superficie del agua.
-
-  Sensor de temperatura DS18B20       Permite medir la temperatura del
-                                      agua mediante comunicación OneWire.
-
-  Módulo relé                         Permite accionar la bomba desde una
-                                      salida digital del ESP32.
-
-  Bomba de agua                       Realiza el llenado del tanque
-                                      cuando se activa.
-
-  Servomotor                          Representa el mecanismo de apertura
-                                      y cierre de la válvula.
-
-  LEDs rojo, amarillo y verde         Indican visualmente el estado del
-                                      nivel del agua.
-
-  Buzzer                              Genera una señal sonora de
-                                      advertencia.
-  -----------------------------------------------------------------------
-
-### Pines configurados en el firmware
-
-  Elemento             Pin ESP32 Configuración en el código
-  ------------------ ----------- ----------------------------
-  TRIG del HC-SR04       GPIO 19 Salida digital
-  ECHO del HC-SR04       GPIO 18 Entrada digital
-  Relé de la bomba       GPIO 26 Salida digital
-  Servomotor              GPIO 2 PWM a 50 Hz
-  Buzzer                 GPIO 27 PWM
-  LED rojo               GPIO 32 Salida digital
-  LED amarillo           GPIO 33 Salida digital
-  LED verde              GPIO 25 Salida digital
-  DS18B20                 GPIO 4 Bus OneWire
-
-**Precaución de conexión:** el pin ECHO del HC-SR04 puede entregar una
-señal de 5 V. Antes de conectarlo al ESP32 se debe adaptar el nivel de
-voltaje para no superar el máximo admitido por sus entradas. La conexión
-eléctrica de bomba, relé y alimentación también debe realizarse con las
-protecciones correspondientes.
-
-## 5. Organización de carpetas y archivos
-
-``` text
-proyecto_tanque_agua/
-│
-├── firmware/
-│   ├── actuadores.py
-│   ├── buzzer.py
-│   ├── estado.py
-│   ├── leds.py
-│   ├── main.py
-│   ├── sensor.py
-│   └── temperatura.py
-│
-├── interfaz_proyecto_tanque_agua/
-│   ├── assets/
-│   │   ├── IconoBanner.png
-│   │   ├── Logo.png
-│   │   └── Perfil.png
-│   ├── alertas.py
-│   ├── barra_lateral.py
-│   ├── colores.py
-│   ├── comunicacionMQTT.py
-│   ├── control_tanque.py
-│   ├── encabezado.py
-│   ├── grafica.py
-│   ├── main.py
-│   ├── panel_temperatura.py
-│   ├── tanque.py
-│   └── tarjetas.py
-│
-├── .gitignore
-└── README.md
+```powershell
+cd interfaz_proyecto_tanque_agua
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install flet flet-charts paho-mqtt
+python main.py
 ```
 
-## 6. Explicación del firmware (`firmware/`)
+Si PowerShell impide activar el entorno virtual por la política de ejecución, puedes ejecutar los comandos sin activar el entorno, usando directamente el intérprete del entorno virtual:
 
-Esta carpeta reúne los módulos de bajo nivel que configuran los pines
-del ESP32 y realizan las operaciones relacionadas con sensores,
-indicadores y actuadores.
-
-### `main.py` -- Programa principal del firmware
-
-Es el archivo que organiza el ciclo principal del sistema. Importa los
-módulos `sensor`, `estado` y `actuadores`, inicializa el estado de la
-bomba y el contador de ciclos de limpieza, y ejecuta un ciclo continuo.
-
-En cada iteración:
-
-1.  Solicita el nivel de agua mediante `sensor.medir_nivel()`.
-2.  Si el nivel es menor que cero, apaga la bomba y ordena cerrar la
-    válvula como medida de precaución.
-3.  Si el nivel está por debajo de `Nivel_Min`, marca la bomba como
-    activada.
-4.  Si el nivel supera `Nivel_Max` y la bomba estaba activada,
-    incrementa el contador de ciclos y cambia el estado lógico de la
-    bomba a desactivada.
-5.  Enciende o apaga la bomba según el estado almacenado.
-6.  Comprueba si se alcanzó el número de ciclos configurado para
-    recomendar una limpieza.
-7.  Llama a `estado.mostrar_estado(nivel_agua)` para actualizar LEDs y
-    buzzer.
-
-**Observación:** el archivo también intenta imprimir `temperatura_agua`,
-pero esa variable no está definida en el archivo y no se importa ni se
-llama a `temperatura.py`. Asimismo, el código actual no publica
-mediciones por MQTT. Estas partes deben completarse para integrar el
-firmware con la interfaz.
-
-### `sensor.py` -- Medición del nivel del agua
-
-Configura el sensor ultrasónico HC-SR04:
-
--   `trig`, GPIO 19, envía el pulso de activación.
--   `echo`, GPIO 18, recibe el pulso de respuesta.
--   `Altura_Tanque = 100` establece la altura de referencia usada en el
-    cálculo.
--   `Nivel_Min = 20` define el límite mínimo.
--   `Nivel_Max = 90` define el límite máximo.
-
-La función `medir_distancia()` genera la señal de disparo, mide la
-duración del pulso de retorno mediante `time_pulse_us()` y convierte ese
-tiempo en distancia en centímetros usando la velocidad aproximada del
-sonido.
-
-La función `medir_nivel()` utiliza la distancia obtenida para calcular
-el porcentaje:
-
-``` python
-nivel_agua = (Altura_Tanque - distancia) / Altura_Tanque * 100
+```powershell
+.\.venv\Scripts\python.exe -m pip install flet flet-charts paho-mqtt
+.\.venv\Scripts\python.exe main.py
 ```
 
-Después limita el resultado al intervalo de 0 a 100 %.
-
-**Observación:** si el sensor no recibe un pulso válido,
-`medir_distancia()` puede devolver `None`. El código actual no comprueba
-ese caso antes de realizar la operación matemática en `medir_nivel()`.
-Se debe añadir esa validación para evitar un error durante la ejecución.
-
-### `temperatura.py` -- Lectura de temperatura
-
-Configura el sensor digital DS18B20 conectado al GPIO 4. Para
-comunicarse con él utiliza:
-
--   `onewire`, que establece el bus de comunicación.
--   `ds18x20`, que permite buscar el sensor, solicitar una conversión y
-    leer el valor.
-
-Al iniciar el módulo, `scan()` busca los sensores conectados. La función
-`medir_temperatura()` comprueba si se encontró alguno; si no hay
-sensores, devuelve `None`. Si existe uno, solicita una medición, espera
-750 milisegundos y lee la temperatura en grados Celsius.
-
-El módulo está creado, pero todavía debe integrarse desde
-`firmware/main.py` para que su lectura forme parte del ciclo principal.
-
-### `actuadores.py` -- Control de bomba y válvula
-
-Contiene las salidas encargadas de controlar los actuadores:
-
--   Configura el relé en GPIO 26 como salida y lo inicia en valor `0`.
--   `encender_bomba()` coloca el relé en `1`.
--   `apagar_bomba()` coloca el relé en `0`.
--   Configura el servomotor en GPIO 2 mediante PWM a 50 Hz.
--   `mover_servomotor(grados)` convierte el ángulo recibido en un valor
-    de ciclo de trabajo.
--   `abrir_valvula()` mueve el servomotor a 90 grados.
--   `cerrar_valvula()` lo mueve a 0 grados.
-
-En el programa principal se utilizan las funciones de la bomba y el
-cierre de la válvula en la condición de error. La apertura de la válvula
-está definida en el módulo, pero no se invoca desde el `main.py` actual.
-
-### `leds.py` -- Indicadores luminosos
-
-Configura tres LEDs como salidas digitales:
-
--   Rojo: GPIO 32.
--   Amarillo: GPIO 33.
--   Verde: GPIO 25.
-
-Incluye funciones para encender cada LED de manera individual, apagando
-los otros dos para evitar que se indiquen varios estados
-simultáneamente. También incluye `apagar_leds()` para apagar todos los
-indicadores.
-
-### `buzzer.py` -- Alarma sonora
-
-Configura un buzzer mediante PWM en el GPIO 27. Al iniciar, establece el
-ciclo de trabajo en cero para mantenerlo silenciado.
-
--   `sonar(frecuencia)` activa la señal PWM con el valor recibido.
--   `silenciar()` coloca el ciclo de trabajo en cero.
-
-### `estado.py` -- Interpretación visual y sonora del nivel
-
-Importa los módulos `sensor`, `leds` y `buzzer`. Define
-`ciclos_maximo = 5` y contiene `mostrar_estado(nivel_agua)`, que compara
-el nivel con los límites configurados:
-
--   Por debajo de `Nivel_Min`: enciende el LED rojo y activa el buzzer.
--   Entre el límite mínimo y el máximo: enciende el LED verde y silencia
-    el buzzer.
--   En el caso restante: enciende el LED amarillo y activa el buzzer.
-
-## 7. Explicación de la interfaz gráfica (`interfaz_proyecto_tanque_agua/`)
-
-La interfaz está desarrollada con Flet. Su archivo principal es
-`main.py`, que crea la ventana, organiza la navegación y utiliza los
-demás módulos para construir cada sección.
-
-### `main.py` -- Ventana principal y navegación
-
-Es el punto de entrada de la aplicación gráfica. Configura el título,
-los colores y el tamaño de la ventana. También inicia la conexión MQTT y
-define los datos que utiliza la interfaz.
-
-El archivo contiene cuatro vistas:
-
--   **Vista general:** muestra tarjetas con el nivel, volumen y estado
-    de la bomba; incluye una representación visual del tanque, una
-    gráfica de nivel, la temperatura, el mantenimiento y las alertas.
--   **Tanques:** presenta información detallada del tanque, el panel de
-    temperatura y los controles de los actuadores.
--   **Historial:** muestra las gráficas de evolución del nivel y de la
-    temperatura.
--   **Alertas:** presenta el estado del nivel y el panel de
-    mantenimiento preventivo.
-
-La función `mostrar_vista()` cambia el contenido principal según la
-opción seleccionada en la barra lateral.
-
-También contiene la tarea asíncrona `actualizar_datos()`. Esta consulta
-los datos recibidos por MQTT, actualiza las variables de la interfaz,
-registra mediciones cada cinco segundos y refresca la vista activa. Para
-comprobar la conexión utiliza el tiempo de la última recepción: si no
-han llegado datos muestra que está esperando; si pasan más de diez
-segundos sin recibirlos, muestra desconectado.
-
-En el código actual se inicializan valores de ejemplo (`nivel`,
-`temperatura_agua`, `ciclos`, entre otros). Estos valores iniciales no
-deben confundirse con mediciones reales del hardware.
-
-### `comunicacionMQTT.py` -- Comunicación mediante MQTT
-
-Este módulo configura la comunicación de la interfaz con un broker MQTT
-público:
-
--   Broker: `broker.hivemq.com`.
--   Puerto: `1883`.
--   Identificador del cliente: `acuarella-interfaz-478704980156509185`.
--   Tema de recepción: `Acuarella/Mediciones`.
--   Tema de envío: `Acuarella/ControlActuadores`.
-
-Sus funciones principales son:
-
--   `conexion_establecida()`: comprueba si la conexión fue exitosa y se
-    suscribe al tema de mediciones.
--   `recibir_datos()`: decodifica el mensaje recibido, interpreta su
-    contenido como JSON y actualiza el diccionario `datos_recibidos`.
--   `conectar_mqtt()`: crea el cliente, asigna las funciones de conexión
-    y recepción, se conecta al broker e inicia el ciclo de red.
--   `enviar_instrucciones()`: convierte una orden a JSON y la publica en
-    el tema de control.
-
-El uso de un broker público significa que los mensajes se envían a un
-servicio externo compartido. Para un despliegue real se deben evaluar la
-privacidad, la autenticación y la seguridad de la comunicación.
-
-### `control_tanque.py` -- Panel de control
-
-Construye los controles gráficos relacionados con los actuadores.
-Muestra el estado de la bomba y la válvula y permite:
-
--   Seleccionar el modo automático o manual.
--   Modificar el nivel objetivo mediante un control deslizante.
--   Enviar órdenes para activar o desactivar la bomba.
--   Enviar órdenes para abrir o cerrar la válvula.
-
-Las órdenes se envían mediante
-`comunicacionMQTT.enviar_instrucciones()`. Los botones de la bomba se
-deshabilitan cuando el modo es automático y el control deslizante del
-nivel objetivo también se deshabilita en modo manual.
-
-Este módulo prepara y publica los mensajes desde la interfaz; el
-firmware debe recibirlos y ejecutar las acciones correspondientes para
-que tengan efecto sobre el hardware.
-
-### `grafica.py` -- Registro y visualización de mediciones
-
-Utiliza `flet_charts` para construir dos gráficas de líneas:
-
--   Evolución del nivel de agua, con referencias visuales de 20 % y 90
-    %.
--   Evolución de la temperatura, con referencias visuales de 10 °C y 30
-    °C.
-
-La función `registrar_mediciones()` guarda el valor y la hora de cada
-medición. Las listas conservan como máximo 20 registros; cuando se
-supera ese límite, se elimina el registro más antiguo.
-
-La gráfica de temperatura también calcula y presenta los valores mínimo
-y máximo de los registros disponibles.
-
-### `tanque.py` -- Representación visual del tanque
-
-La función `crear_tanque(nivel, altura_maxima=4.0)` recibe el porcentaje
-de agua, lo limita entre 0 y 100 y calcula la altura correspondiente.
-Después construye contenedores de Flet para representar el tanque y el
-agua en su interior.
-
-La altura física representada por defecto es de 4 metros. El módulo
-muestra el porcentaje de llenado y el rango operativo de 20 % a 90 %.
-
-### `panel_temperatura.py` -- Panel de temperatura
-
-La función `crear_panel_temperatura()` muestra la temperatura recibida,
-una barra indicadora y un texto con su clasificación:
-
--   Menor de 18 °C: temperatura baja.
--   De 18 °C a 30 °C: temperatura normal.
--   Mayor de 30 °C: temperatura alta.
-
-El ancho de la barra se calcula a partir de la temperatura y se limita
-al intervalo visual de 0 a 100.
-
-### `alertas.py` -- Alertas y mantenimiento preventivo
-
-Contiene funciones para construir avisos visuales:
-
--   `crear_alertas()`: genera una tarjeta con icono, título y
-    descripción.
--   `comprobar_alertas()`: clasifica el nivel como bajo, normal o alto
-    según los límites de 20 % y 90 %.
--   `recomendacion_limpieza()`: genera una recomendación cuando los
-    ciclos alcanzan el máximo indicado.
--   `panel_mantenimiento()`: muestra los ciclos completados, el progreso
-    y los ciclos restantes para la limpieza recomendada.
-
-### `tarjetas.py` -- Tarjetas de información
-
-La función `crear_tarjeta()` crea componentes reutilizables que muestran
-un título, un dato principal y un icono. Se utiliza para presentar
-indicadores como nivel, volumen, estado de la bomba y temperaturas
-mínima y máxima.
-
-### `barra_lateral.py` -- Menú lateral
-
-Contiene `crear_items()`, que construye cada opción del menú con su
-icono y texto, y `cuenta_usuario()`, que muestra la imagen de perfil
-junto con el nombre y el rol que recibe como parámetros.
-
-La selección de cada opción se conecta desde `main.py` con la función
-que cambia la vista.
-
-### `encabezado.py` -- Encabezados
-
-Contiene dos funciones:
-
--   `crear_encabezado()`: muestra el logo y el nombre Acuarella.
--   `encabezado_principal()`: presenta el título de monitoreo, el nombre
-    del tanque, el indicador de conexión y la imagen del banner.
-
-### `colores.py` -- Paleta de colores
-
-Centraliza los colores de la interfaz en un diccionario llamado
-`Colores`. Define tonos para el fondo, la barra lateral, las secciones,
-los textos, el color turquesa y los indicadores de nivel mínimo y
-máximo.
-
-Al centralizar los colores, los diferentes módulos pueden utilizar la
-misma paleta y mantener una apariencia visual consistente.
-
-### Carpeta `assets/` -- Recursos gráficos
-
-Contiene las imágenes utilizadas en la interfaz:
-
--   `Logo.png`: logotipo de Acuarella.
--   `IconoBanner.png`: imagen decorativa del encabezado principal.
--   `Perfil.png`: imagen mostrada en el apartado de usuario de la barra
-    lateral.
-
-## 8. Comunicación prevista entre el firmware y la interfaz
-
-La interfaz utiliza MQTT para intercambiar información. En
-`comunicacionMQTT.py` se configuran los siguientes temas:
-
-  -------------------------------------------------------------------------------
-  Tema MQTT                       Dirección               Propósito
-  ------------------------------- ----------------------- -----------------------
-  `Acuarella/Mediciones`          ESP32 → interfaz        Publicar los datos de
-                                                          medición y estados del
-                                                          sistema.
-
-  `Acuarella/ControlActuadores`   Interfaz → ESP32        Enviar órdenes de
-                                                          control.
-  -------------------------------------------------------------------------------
-
-### Estructura de datos que espera la interfaz
-
-En `interfaz_proyecto_tanque_agua/main.py`, la tarea de actualización
-consulta las siguientes claves del mensaje recibido:
-
-``` json
+> **Importante:** ejecuta `main.py` desde la carpeta `interfaz_proyecto_tanque_agua`, porque los módulos de la interfaz se importan por sus nombres de archivo, por ejemplo `from colores import Colores`.
+
+## Recorrido sugerido para probar la interfaz
+
+1. Ejecuta `main.py` y observa la **Vista general**, donde aparecen las tarjetas de información, la representación del tanque, la temperatura, las gráficas y los avisos.
+2. Selecciona **Tanques** en la barra lateral para revisar el panel de temperatura y los controles de bomba, válvula, modo y nivel objetivo.
+3. Cambia entre los modos automático y manual y observa cómo se habilitan o deshabilitan algunos controles.
+4. Entra en **Historial** para consultar las gráficas de nivel y temperatura.
+5. Abre **Alertas** para revisar la clasificación del nivel y el panel de mantenimiento.
+
+Las órdenes de los controles se publican mediante MQTT. Para que actúen sobre una ESP32 real, primero debe completarse la recepción de esas órdenes en el firmware.
+
+## Pantallas y funciones
+
+| Sección | Qué muestra o permite hacer |
+|---|---|
+| **Vista general** | Tarjetas con nivel, volumen y estado de la bomba; visualización del tanque; panel de temperatura; gráfica y avisos. |
+| **Tanques** | Información del tanque, temperatura, estado de bomba y válvula, selector de modo, control del nivel objetivo y botones de actuadores. |
+| **Historial** | Gráficas de evolución del nivel de agua y de la temperatura. |
+| **Alertas** | Clasificación del nivel de agua y panel de ciclos de mantenimiento. |
+
+### Capturas de pantalla
+
+Las imágenes incluidas actualmente en `interfaz_proyecto_tanque_agua/assets/` son recursos gráficos (logo, banner y perfil), no capturas de las cuatro pantallas de la aplicación. Para completar esta sección de la entrega, agrega capturas reales en una carpeta `docs/interfaz/` y enlázalas aquí con rutas relativas. Por ejemplo:
+
+```markdown
+![Vista general de Acuarella](docs/interfaz/vista_general.png)
+![Controles del tanque](docs/interfaz/tanques.png)
+![Historial de mediciones](docs/interfaz/historial.png)
+![Panel de alertas](docs/interfaz/alertas.png)
+```
+
+No se incluyen imágenes de pantalla ficticias ni enlaces a archivos que todavía no existen.
+
+## Arquitectura de la interfaz y conceptos de programación
+
+La aplicación está organizada en módulos funcionales. `main.py` actúa como punto de entrada y coordina las vistas; los demás archivos contienen funciones que construyen componentes específicos. La interfaz se compone de controles de Flet, como contenedores, textos, tarjetas, botones, controles deslizantes y gráficas.
+
+### Organización por responsabilidades
+
+| Parte | Archivos | Responsabilidad |
+|---|---|---|
+| Ventana y navegación | `main.py`, `barra_lateral.py`, `encabezado.py` | Crear la ventana, construir el menú y cambiar entre las cuatro vistas. |
+| Visualización | `tanque.py`, `panel_temperatura.py`, `tarjetas.py`, `grafica.py` | Representar el tanque, mostrar indicadores y construir gráficas. |
+| Alertas y mantenimiento | `alertas.py` | Clasificar el nivel y presentar avisos y recomendaciones. |
+| Controles | `control_tanque.py` | Crear controles de modo, nivel objetivo, bomba y válvula. |
+| Comunicación | `comunicacionMQTT.py` | Conectarse al broker, recibir mensajes JSON y publicar órdenes. |
+| Estilos y recursos | `colores.py`, `assets/` | Centralizar colores y almacenar imágenes utilizadas por la interfaz. |
+
+### Conceptos que se identifican en el código
+
+| Concepto | Dónde se observa |
+|---|---|
+| **Modularidad** | La aplicación separa las responsabilidades en archivos como `grafica.py`, `alertas.py`, `tanque.py` y `control_tanque.py`. |
+| **Composición de componentes** | Funciones como `vista_general()` y `vista_tanques()` en `main.py` reúnen componentes construidos por otros módulos. |
+| **Eventos** | `main.py` utiliza eventos `on_click` para la navegación. `control_tanque.py` utiliza `on_click`, `on_change` y `on_change_end` para responder a los controles. |
+| **Actualización periódica** | La tarea asíncrona `actualizar_datos()` en `main.py` consulta la información y actualiza la vista; registra mediciones cada cinco segundos. |
+| **Límite de valores** | `tanque.py` limita el nivel visual al intervalo de 0 a 100 %. `panel_temperatura.py` limita el ancho de la barra indicadora. |
+| **Comunicación mediante JSON** | `comunicacionMQTT.py` convierte los mensajes recibidos de JSON a diccionarios y las órdenes de diccionarios a JSON. |
+
+**Alcance de la programación orientada a objetos:** en los archivos revisados no se identifican clases propias creadas para aplicar herencia o polimorfismo. La interfaz está construida principalmente mediante funciones y controles de Flet. Por esa razón, no se atribuyen esos conceptos al proyecto.
+
+## Estructura del código de la interfaz
+
+```text
+interfaz_proyecto_tanque_agua/
+├── assets/
+│   ├── IconoBanner.png       Imagen del encabezado
+│   ├── Logo.png              Logotipo de la aplicación
+│   └── Perfil.png            Imagen de perfil
+├── alertas.py                Alertas de nivel y mantenimiento
+├── barra_lateral.py         Opciones de navegación y perfil
+├── colores.py               Diccionario de colores de la interfaz
+├── comunicacionMQTT.py      Conexión, recepción y envío MQTT
+├── control_tanque.py        Controles de modo, bomba y válvula
+├── encabezado.py            Encabezados de la aplicación
+├── grafica.py               Registro y gráficas de mediciones
+├── main.py                  Ventana principal y navegación
+├── panel_temperatura.py     Indicador de temperatura
+├── tanque.py                Representación gráfica del tanque
+└── tarjetas.py              Tarjetas de información reutilizables
+```
+
+## Comunicación de la interfaz con el firmware
+
+El módulo `comunicacionMQTT.py` configura la conexión de la interfaz con el broker público `broker.hivemq.com`, en el puerto `1883`.
+
+| Dato | Configuración en el código |
+|---|---|
+| Broker | `broker.hivemq.com` |
+| Puerto | `1883` |
+| Identificador del cliente | `acuarella-interfaz-478704980156509185` |
+| Tópico de recepción | `Acuarella/Mediciones` |
+| Tópico de publicación | `Acuarella/ControlActuadores` |
+
+### Datos que la interfaz espera recibir
+
+En `main.py`, la tarea `actualizar_datos()` busca estas claves en los datos recibidos:
+
+```json
 {
   "nivel": 56.0,
   "temperatura": 24.0,
@@ -548,164 +174,218 @@ consulta las siguientes claves del mensaje recibido:
 }
 ```
 
-Los valores anteriores son **un ejemplo de la estructura esperada**, no
-una captura de datos reales.
+Este objeto muestra la estructura esperada por la interfaz; sus valores son ilustrativos y no constituyen una medición real.
 
-### Órdenes que puede publicar la interfaz
+### Órdenes que la interfaz puede publicar
 
-El módulo `control_tanque.py` prepara mensajes JSON con una o varias de
-estas claves, según el control utilizado:
+`control_tanque.py` utiliza `comunicacionMQTT.enviar_instrucciones()` para publicar órdenes. Según el control utilizado, los mensajes pueden tener esta estructura:
 
-``` json
+```json
 {"modo": "Manual"}
 ```
 
-``` json
+```json
 {"nivel_objetivo": 75}
 ```
 
-``` json
+```json
 {"bomba": "Activada"}
 ```
 
-``` json
+```json
 {"valvula": "Abierta"}
 ```
 
-El firmware debe suscribirse al tema `Acuarella/ControlActuadores`,
-interpretar esas órdenes y actualizar los actuadores y estados. También
-debe publicar periódicamente el conjunto de mediciones y estados en
-`Acuarella/Mediciones`. **Ese intercambio todavía no está implementado
-en los archivos de firmware incluidos en este repositorio.**
+El firmware debe suscribirse a `Acuarella/ControlActuadores`, interpretar estas claves y ejecutar las acciones. Esa parte no aparece implementada en los archivos actuales de `firmware/`.
 
-## 9. Parámetros y límites configurados
+## Integración pendiente entre interfaz y dispositivo
 
-  -----------------------------------------------------------------------------------------------
-  Parámetro                       Valor en el código Archivo donde se define
-  --------------------- ---------------------------- --------------------------------------------
-  Altura de referencia                           100 `firmware/sensor.py`
-  para el cálculo del                                
-  nivel                                              
+La conexión MQTT está desarrollada del lado de la interfaz, pero no del lado del firmware. Para completar la integración se necesita, como mínimo:
 
-  Nivel mínimo                                  20 % `firmware/sensor.py`
+1. Configurar la conexión Wi-Fi y el cliente MQTT en el firmware de la ESP32.
+2. Suscribirse al tópico `Acuarella/ControlActuadores` y procesar las órdenes recibidas.
+3. Publicar en `Acuarella/Mediciones` las mediciones y estados con las claves que espera `main.py`.
+4. Integrar la lectura de `temperatura.py` al ciclo principal y definir correctamente `temperatura_agua`.
+5. Probar el intercambio de mensajes y verificar que los estados mostrados correspondan a los estados físicos.
 
-  Nivel máximo                                  90 % `firmware/sensor.py`
+---
 
-  Ciclos para                                      5 `firmware/estado.py`
-  recomendar limpieza                                
+# Firmware para ESP32
 
-  Altura visual máxima                         4.0 m `interfaz_proyecto_tanque_agua/tanque.py`
-  del tanque en la                                   
-  interfaz                                           
+## Simulación en Wokwi
 
-  Capacidad mostrada en                20.000 litros `interfaz_proyecto_tanque_agua/main.py`
-  la interfaz                                        
+El proyecto cuenta con una simulación en Wokwi:
 
-  Registros conservados                           20 `interfaz_proyecto_tanque_agua/grafica.py`
-  por gráfica                                        
+[**Abrir simulación de Acuarella en Wokwi**](https://wokwi.com/projects/478704980156509185)
 
-  Intervalo de registro                   5 segundos `interfaz_proyecto_tanque_agua/main.py`
-  de mediciones                                      
+La simulación permite revisar el montaje del circuito. El comportamiento descrito a continuación corresponde a los archivos MicroPython que se encuentran en la carpeta `firmware/` de este repositorio.
 
-  Tiempo sin recepción            Más de 10 segundos `interfaz_proyecto_tanque_agua/main.py`
-  para mostrar                                       
-  desconexión                                        
-  -----------------------------------------------------------------------------------------------
+## Componentes electrónicos
 
-La altura de referencia de 100 usada por el cálculo del firmware y los 4
-metros mostrados por la interfaz son parámetros definidos en archivos
-distintos. Antes de utilizar el sistema con un tanque real, deben
-ajustarse para que representen las dimensiones y capacidad reales del
-mismo.
+| Componente | Función en el proyecto |
+|---|---|
+| ESP32 | Ejecuta el programa y controla las entradas y salidas. |
+| Sensor ultrasónico HC-SR04 | Mide la distancia entre el sensor y la superficie del agua. |
+| Sensor de temperatura DS18B20 | Mide la temperatura mediante el bus OneWire. |
+| Módulo relé | Conmuta la alimentación de la bomba mediante una salida del ESP32. |
+| Bomba de agua | Se utiliza para llenar el tanque. |
+| Servomotor | Acciona el mecanismo de la válvula. |
+| LED rojo | Indica nivel por debajo del mínimo. |
+| LED verde | Indica nivel dentro del intervalo normal. |
+| LED amarillo | Indica el estado restante, incluido el nivel por encima del máximo. |
+| Buzzer | Emite una señal sonora para los estados de advertencia. |
 
-## 10. Instalación y ejecución
+## Conexiones configuradas en el código
 
-### 10.1. Ejecutar la interfaz gráfica
+La siguiente tabla muestra los GPIO definidos en los módulos del firmware. No reemplaza el diagrama eléctrico del montaje.
 
-Se requiere Python instalado en el computador y conexión a Internet para
-comunicarse con el broker MQTT.
+| Componente | Pin del componente | Pin ESP32 configurado | Uso en el código |
+|---|---|---:|---|
+| HC-SR04 | TRIG | GPIO 19 | Salida para generar el pulso de medición. |
+| HC-SR04 | ECHO | GPIO 18 | Entrada para medir el pulso de retorno. |
+| Relé de la bomba | Entrada de control | GPIO 26 | Salida digital. |
+| Servomotor | Señal | GPIO 2 | PWM a 50 Hz. |
+| Buzzer | Señal | GPIO 27 | PWM. |
+| LED rojo | Ánodo/señal | GPIO 32 | Salida digital. |
+| LED amarillo | Ánodo/señal | GPIO 33 | Salida digital. |
+| LED verde | Ánodo/señal | GPIO 25 | Salida digital. |
+| DS18B20 | Datos (DQ) | GPIO 4 | Bus OneWire. |
 
-1.  Descargar o clonar el repositorio.
-2.  Abrir una terminal dentro de la carpeta
-    `interfaz_proyecto_tanque_agua`.
-3.  Crear y activar un entorno virtual (opcional, pero recomendado).
-4.  Instalar las bibliotecas utilizadas:
+**Precaución eléctrica:** el pin ECHO de un HC-SR04 convencional puede entregar 5 V, mientras que la ESP32 trabaja con entradas de 3,3 V. Antes de conectar el sensor, se debe adaptar el nivel de voltaje de ECHO. También se deben respetar las necesidades de alimentación y protección de la bomba, el relé y el servomotor. El código no especifica los valores de resistencias ni el esquema eléctrico completo; verifica esos detalles en el montaje antes de conectar el hardware.
 
-``` bash
-python -m pip install flet flet-charts paho-mqtt
+## Diagrama de arquitectura
+
+El diagrama representa las conexiones funcionales contempladas por el proyecto. La comunicación MQTT entre el firmware y la aplicación aparece como **pendiente**, porque no está implementada en los archivos actuales del firmware.
+
+```mermaid
+flowchart LR
+    HC[Sensor ultrasónico HC-SR04] --> ESP[ESP32 / firmware MicroPython]
+    DS[Sensor de temperatura DS18B20] --> ESP
+    ESP --> REL[Relé y bomba]
+    ESP --> SER[Servomotor / válvula]
+    ESP --> LED[LEDs indicadores]
+    ESP --> BUZ[Buzzer]
+    APP[Interfaz Flet] -. "MQTT pendiente en firmware" .-> BROKER[(Broker HiveMQ)]
+    BROKER -. "MQTT pendiente en firmware" .-> ESP
 ```
 
-5.  Ejecutar la aplicación:
+## Funcionamiento del firmware
 
-``` bash
-python main.py
+### Medición del nivel
+
+En `sensor.py` se configura el HC-SR04 con TRIG en GPIO 19 y ECHO en GPIO 18. La función `medir_distancia()` genera el pulso de activación y mide la duración del pulso de retorno con `time_pulse_us()`.
+
+La duración se convierte en distancia en centímetros mediante la expresión:
+
+\[
+\text{distancia} = \frac{\text{tiempo} \times 0.0343}{2}
+\]
+
+El factor `0.0343` corresponde a la velocidad aproximada del sonido expresada en centímetros por microsegundo, y la división entre dos considera el recorrido de ida y vuelta del sonido.
+
+Después, `medir_nivel()` calcula el porcentaje con la altura de referencia definida en el código:
+
+\[
+\text{nivel} = \frac{\text{Altura\_Tanque} - \text{distancia}}{\text{Altura\_Tanque}} \times 100
+\]
+
+El resultado se limita al intervalo de 0 a 100 %. En el archivo `sensor.py`, `Altura_Tanque` vale 100, `Nivel_Min` vale 20 y `Nivel_Max` vale 90.
+
+### Estados e indicadores
+
+`estado.py` contiene `mostrar_estado(nivel_agua)`, que compara el nivel con los límites configurados:
+
+| Condición del nivel | Estado indicado | Salidas |
+|---|---|---|
+| Menor que 20 % | Nivel bajo | LED rojo y buzzer activo. |
+| Desde 20 % hasta 90 % | Nivel normal | LED verde y buzzer silenciado. |
+| Mayor que 90 % | Nivel por encima del máximo | LED amarillo y buzzer activo. |
+
+### Control de la bomba, la válvula y el mantenimiento
+
+En `firmware/main.py`, el ciclo principal consulta el nivel del agua. Si el nivel es menor que cero, apaga la bomba y ordena cerrar la válvula. Si el nivel está por debajo de `Nivel_Min`, marca la bomba como activada. Cuando el nivel supera `Nivel_Max` y la bomba estaba activada, aumenta el contador de ciclos y cambia el estado lógico de la bomba a desactivada.
+
+El módulo `actuadores.py` configura el relé de la bomba en GPIO 26 y el servomotor en GPIO 2. La función `abrir_valvula()` mueve el servo a 90 grados y `cerrar_valvula()` lo mueve a 0 grados. En el `main.py` actual se utiliza la función de cierre en la condición de error, pero no se llama a `abrir_valvula()` en el ciclo normal.
+
+El contador de ciclos se compara con `ciclos_maximo`, definido como 5 en `estado.py`, para mostrar una recomendación de limpieza. La recomendación no equivale a una medición de suciedad: se basa en el número de ciclos registrado por el programa.
+
+## Estructura del código del firmware
+
+```text
+firmware/
+├── main.py          Ciclo principal y lógica de activación de la bomba
+├── sensor.py        Lectura de distancia y cálculo del nivel
+├── temperatura.py   Lectura del sensor DS18B20
+├── actuadores.py    Control del relé y del servomotor
+├── estado.py        Clasificación del nivel y control de indicadores
+├── leds.py          Funciones para encender y apagar los LEDs
+└── buzzer.py        Activación y silenciamiento del buzzer
 ```
 
-La interfaz intentará conectarse al broker MQTT configurado en
-`comunicacionMQTT.py`. Si no recibe publicaciones, puede mostrar el
-estado de espera o desconexión; los valores iniciales definidos en
-`main.py` son datos de ejemplo.
+### Responsabilidad de cada archivo
 
-### 10.2. Cargar el firmware en el ESP32
+| Archivo | Qué realiza |
+|---|---|
+| `main.py` | Coordina el ciclo del firmware, consulta el nivel, actualiza el estado de la bomba y cuenta ciclos. |
+| `sensor.py` | Configura el HC-SR04, mide la distancia y calcula el porcentaje del nivel. |
+| `temperatura.py` | Busca el DS18B20 conectado al GPIO 4 y obtiene la temperatura en grados Celsius. |
+| `actuadores.py` | Enciende y apaga la bomba mediante el relé y posiciona el servomotor de la válvula. |
+| `estado.py` | Compara el nivel con los límites y solicita las señales visuales y sonoras correspondientes. |
+| `leds.py` | Controla individualmente los LEDs rojo, amarillo y verde. |
+| `buzzer.py` | Genera una señal PWM o silencia el buzzer. |
 
-1.  Preparar un ESP32 con una versión compatible de MicroPython.
-2.  Conectar los sensores y actuadores según la tabla de pines,
-    respetando los requisitos eléctricos.
-3.  Copiar los módulos de la carpeta `firmware/` al sistema de archivos
-    del ESP32.
-4.  Revisar y completar el programa principal para integrar la lectura
-    de temperatura y gestionar correctamente los errores del sensor
-    ultrasónico.
-5.  Implementar en el firmware la conexión MQTT, la publicación de
-    mediciones y la recepción de órdenes, utilizando los temas y la
-    estructura descritos anteriormente.
-6.  Probar primero las entradas y salidas por separado y después la
-    integración completa.
+## Cómo ejecutar el firmware
 
-El repositorio no contiene un procedimiento automatizado para cargar el
-firmware ni un archivo de configuración de red. La conexión Wi-Fi y los
-datos necesarios para el broker deben configurarse en el firmware cuando
-se implemente la comunicación.
+### En Wokwi
 
-## 11. Aspectos pendientes de revisión
+1. Abre el [proyecto de Acuarella en Wokwi](https://wokwi.com/projects/478704980156509185).
+2. Revisa que los componentes y sus conexiones coincidan con los GPIO indicados en la tabla.
+3. Inicia la simulación y observa el comportamiento del circuito.
+4. Si vas a usar los archivos de este repositorio en lugar del código ya cargado en Wokwi, copia los módulos de `firmware/` al proyecto y verifica que la configuración de pines coincida.
 
-Al revisar los archivos incluidos en el repositorio se identifican los
-siguientes puntos que conviene resolver y probar:
+### En una ESP32 física
 
-1.  **Lectura de temperatura en el firmware:** `firmware/main.py`
-    utiliza `temperatura_agua`, pero no la define ni importa el módulo
-    `temperatura.py`.
-2.  **Error de lectura ultrasónica:** `medir_distancia()` puede devolver
-    `None`; `medir_nivel()` debe comprobarlo antes de calcular el
-    porcentaje.
-3.  **Comunicación MQTT en el ESP32:** la interfaz implementa el cliente
-    MQTT, pero el firmware no contiene la conexión, publicación ni
-    suscripción correspondientes.
-4.  **Control de válvula:** las funciones para abrir y cerrar están
-    definidas, pero el flujo principal no incluye la lógica normal de
-    apertura.
-5.  **Consistencia de parámetros:** verificar que la altura de
-    referencia del firmware coincida con la altura real del tanque y con
-    los datos mostrados en la interfaz.
-6.  **Datos de inicio de la interfaz:** `nivel`, `ciclos` y
-    `ciclos_maximos` comienzan con valores fijos en `main.py`; deben
-    distinguirse claramente de los datos recibidos del hardware.
-7.  **Seguridad de la comunicación:** el broker configurado es público y
-    utiliza el puerto 1883; para un uso real se recomienda revisar
-    autenticación, privacidad y transporte seguro.
-8.  **Dependencias:** crear un `requirements.txt` con versiones probadas
-    para facilitar la instalación en otros computadores.
+1. Prepara la ESP32 con una versión de MicroPython compatible con los módulos utilizados.
+2. Conecta los componentes de acuerdo con el circuito y la tabla de GPIO, teniendo en cuenta las precauciones de voltaje y alimentación.
+3. Copia los archivos de la carpeta `firmware/` a la ESP32 con una herramienta compatible con MicroPython.
+4. Ejecuta `main.py` desde el entorno utilizado para trabajar con la placa.
+5. Verifica primero las lecturas del sensor y el funcionamiento de los indicadores antes de conectar la bomba y otros actuadores de potencia.
 
-## 12. Conclusión
+Estas instrucciones describen el procedimiento general. El repositorio no incluye un archivo de configuración de la placa ni un instructivo específico de carga para una herramienta determinada.
 
-El proyecto Acuarella reúne el desarrollo de un firmware para ESP32 y
-una interfaz gráfica para el monitoreo de un tanque de agua. El firmware
-contiene módulos separados para medir el nivel, leer la temperatura,
-controlar la bomba y la válvula, y activar indicadores luminosos y
-sonoros. Por su parte, la interfaz desarrollada con Flet organiza la
-información en diferentes secciones, presenta gráficas y alertas, y
-prepara controles para enviar órdenes mediante MQTT. La revisión del
-código permite identificar tanto las funciones ya desarrolladas como los
-puntos que aún necesitan integración y pruebas, especialmente la
-comunicación MQTT desde el ESP32 y la incorporación correcta de la
-lectura de temperatura al programa principal.
+## Limitaciones y aspectos por completar
+
+- **Comunicación MQTT en el firmware:** la interfaz tiene conexión y tópicos configurados, pero el firmware no se suscribe ni publica mensajes. Se debe implementar para integrar ambas partes.
+- **Lectura de temperatura en el ciclo principal:** `temperatura.py` contiene la función de lectura, pero `firmware/main.py` no importa el módulo. Además, intenta imprimir `temperatura_agua` sin haber definido la variable.
+- **Respuesta inválida del sensor ultrasónico:** `medir_distancia()` puede devolver `None` cuando no obtiene un pulso válido. `medir_nivel()` debe comprobar ese resultado antes de realizar operaciones matemáticas.
+- **Apertura de la válvula:** la función está definida en `actuadores.py`, pero no se utiliza en el flujo actual de `firmware/main.py`.
+- **Parámetros físicos del tanque:** el firmware utiliza una altura de referencia de 100 para calcular el porcentaje, mientras que la interfaz representa el tanque con una altura visual de 4,0 m y muestra una capacidad de 20 000 litros. Estos valores deben calibrarse para que correspondan al tanque real.
+- **Datos iniciales de la interfaz:** el programa comienza con valores de ejemplo. Se deben distinguir de los datos recibidos desde el dispositivo.
+- **Persistencia del historial:** `grafica.py` conserva hasta 20 registros en memoria por gráfica. El código revisado no implementa almacenamiento permanente en una base de datos.
+- **Seguridad MQTT:** la interfaz utiliza un broker público y el puerto 1883. Para un uso real se deben evaluar autenticación, privacidad y protección de los mensajes.
+- **Dependencias:** no se incluye `requirements.txt`, por lo que no quedan registradas las versiones utilizadas para ejecutar la interfaz.
+
+---
+
+## Parámetros principales del proyecto
+
+| Parámetro | Valor en el código | Archivo |
+|---|---:|---|
+| Altura de referencia del cálculo del nivel | 100 | `firmware/sensor.py` |
+| Nivel mínimo | 20 % | `firmware/sensor.py` |
+| Nivel máximo | 90 % | `firmware/sensor.py` |
+| Ciclos para recomendar limpieza | 5 | `firmware/estado.py` |
+| Altura visual máxima del tanque | 4,0 m | `interfaz_proyecto_tanque_agua/tanque.py` |
+| Capacidad mostrada en la interfaz | 20 000 litros | `interfaz_proyecto_tanque_agua/main.py` |
+| Registros conservados por gráfica | 20 | `interfaz_proyecto_tanque_agua/grafica.py` |
+| Intervalo de registro de mediciones | 5 segundos | `interfaz_proyecto_tanque_agua/main.py` |
+| Tiempo sin recepción para mostrar desconexión | Más de 10 segundos | `interfaz_proyecto_tanque_agua/main.py` |
+
+## Créditos y recursos
+
+- Simulación: [Acuarella en Wokwi](https://wokwi.com/projects/478704980156509185).
+- Aplicación gráfica: [Flet](https://flet.dev/).
+- Cliente MQTT de Python: [Paho MQTT](https://eclipse.dev/paho/).
+- Gráficas de la interfaz: biblioteca `flet_charts`.
+
+
